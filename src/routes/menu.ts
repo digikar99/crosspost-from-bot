@@ -5,10 +5,25 @@ import { getNextCandidate, listTargetFlairs } from '../core/crosspost.js';
 export const menu = new Hono();
 
 menu.post('/review-crossposts', async (c) => {
+
+  console.time('review-total');
+
   const [candidate, flairs] = await Promise.all([
-    getNextCandidate(),
-    listTargetFlairs(),
+    (async () => {
+      console.time('getNextCandidate');
+      const res = await getNextCandidate();
+      console.timeEnd('getNextCandidate');
+      return res;
+    })(),
+    (async () => {
+      console.time('listTargetFlairs');
+      const res = await listTargetFlairs();
+      console.timeEnd('listTargetFlairs');
+      return res;
+    })(),
   ]);
+
+  console.timeEnd('review-total');
 
   if (!candidate) {
     return c.json<UiResponse>({ showToast: 'No new crosspost candidates.' });

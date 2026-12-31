@@ -31,12 +31,26 @@
     "dev": {
 	"subreddit": "crosspost_from_bo_dev"
     },
+    "scheduler": {
+	"tasks": {
+	    "auto-crosspost": {
+		"endpoint": "/internal/scheduler/auto-crosspost",
+		"cron": "0 * * * *"
+	    }
+	}
+    },
     "settings": {
 	"subreddit": {
 	    "sourceSubreddits": {
 		"type": "string",
 		"label": "Source subreddits (comma-separated)",
 		"defaultValue": "lisp,common_lisp"
+	    },
+	    "autoCrosspostHours": {
+		"type": "number",
+		"label": "Auto-crosspost interval (hours)",
+		"helpText": "How often to run auto-crossposting. Set to 0 to disable.",
+		"defaultValue": 6
 	    },
 	    "sourcePostLimit": {
 		"type": "number",
