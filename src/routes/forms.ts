@@ -1,12 +1,22 @@
 import { Hono } from 'hono';
+import { redis } from '@devvit/web/server';
 import type { UiResponse } from '@devvit/web/shared';
-import { applyDecision } from '../core/crosspost.js';
+import { applyDecision, type Candidate } from '../core/crosspost.js';
 
 export const forms = new Hono();
 
 forms.post('/crosspost-submit', async (c) => {
   const body = await c.req.json<{ decision?: string[]; flairId?: string[] }>();
-  const decision = body.decision?.[0] === 'approve' ? 'approve' : 'reject';
+  const choice = body.decision?.[0];
+
+  if (choice === 'open') {
+    const raw = await redis.get('crosspost:pending');
+    if (!raw) return c.json<UiResponse>({ showToast: 'No pending candidate.' });
+    const candidate = JSON.parse(raw) as Candidate;
+    return c.json<UiResponse>({ navigateTo: `https://reddit.com${candidate.permalink}` });
+  }
+
+  const decision = choice === 'approve' ? 'approve' : 'reject';
   const flairId = body.flairId?.[0] || undefined;
 
   const message = await applyDecision(decision, flairId);

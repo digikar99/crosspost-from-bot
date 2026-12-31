@@ -35,8 +35,9 @@ menu.post('/review-crossposts', async (c) => {
             options: [
               { label: 'Approve & crosspost', value: 'approve' },
               { label: 'Reject', value: 'reject' },
+              { label: 'Open original post', value: 'open' },
             ],
-            defaultValue: ['reject'],
+            defaultValue: ['open'],
             required: true,
           },
           {
