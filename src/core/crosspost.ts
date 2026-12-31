@@ -92,7 +92,7 @@ export async function applyDecision(
   const targetSub = context.subredditName;
   if (!targetSub) return 'Missing target subreddit context.';
 
-  const submitted = await reddit.submitCrosspost({
+  const submitted = await reddit.crosspost({
     subredditName: targetSub,
     postId: candidate.fullname,
     title: candidate.title,
