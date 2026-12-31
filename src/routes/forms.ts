@@ -16,7 +16,10 @@ forms.post('/crosspost-submit', async (c) => {
     return c.json<UiResponse>({ navigateTo: `https://reddit.com${candidate.permalink}` });
   }
 
-  const decision = choice === 'approve' ? 'approve' : 'reject';
+  let decision: 'approve' | 'skip' | 'reject' = 'reject';
+  if (choice === 'approve' || choice === 'skip') {
+      decision = choice;
+  }
   const flairId = body.flairId?.[0] || undefined;
 
   const message = await applyDecision(decision, flairId);

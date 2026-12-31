@@ -70,7 +70,7 @@ export async function getNextCandidate(): Promise<Candidate | null> {
 }
 
 export async function applyDecision(
-  decision: 'approve' | 'reject',
+  decision: 'approve' | 'reject' | 'skip',
   flairId?: string
 ): Promise<string> {
   const raw = await redis.get(PENDING_KEY);
@@ -82,6 +82,11 @@ export async function applyDecision(
   if (decision === 'reject') {
     await redis.hSet(SEEN_KEY, { [candidate.id]: 'reject' });
     return `Rejected ${candidate.id}.`;
+  }
+
+  if (decision === 'skip') {
+    await redis.hSet(SEEN_KEY, { [candidate.id]: 'skip' });
+    return `Skipped ${candidate.id} (marked as already added).`;
   }
 
   const targetSub = context.subredditName;
