@@ -1,94 +1,31 @@
-# Devvit Mod Tool Template
+# crosspost-from-bot
 
-A template for building Reddit moderation tools using Devvit web. This template provides a complete foundation for creating custom moderation tools with bulk comment management capabilities.
+A small Devvit mod tool (AI disclaimer: it relied on Claude and Gemini) to pull posts from source subreddits and crosspost them into the installed subreddit (target, [r/lisp_noAI](https://www.reddit.com/r/lisp_noAI/), yes, ironic).
 
-## Features
+## What it does
 
-This template includes a working mod tool called **"Mop"** that demonstrates:
+It adds a "Review crossposts" mod menu action that pops up one candidate at a time with a form to approve, reject, or jump to the original post. When approving, you can pick a target post flair template from a dropdown. It checks recent target posts for crosspost parents and keeps seen/pending state in Redis so you don't accidentally repost the same thing twice. Candidates are filtered by `sinceDate` (when set) and reviewed oldest-first within each fetched batch.
 
-- **Bulk Comment Management**: Remove or lock multiple comments at once
-- **Thread-level Actions**: "Mop comments" - Remove/lock a comment and all its replies
-- **Post-level Actions**: "Mop post comments" - Remove/lock all comments on a post
-- **Flexible Options**:
-  - Remove comments, lock comments, or both
-  - Skip distinguished comments (moderator/admin posts)
-- **Permission Checks**: Only moderators with proper permissions can use the tool
-- **User-friendly Forms**: Interactive forms with clear options and validation
+## Setup
 
-## Tech Stack
+Install dependencies with `npm install`, then edit `devvit.json` to set your app name, dev subreddit, and subreddit settings (`sourceSubreddits`, `sourcePostLimit`, `targetCheckLimit`, and optional `sinceDate`). Run `npm run dev` to test it or `npm run build` to build.
 
-- [Devvit](https://developers.reddit.com/): Reddit's platform for building and deploying apps
-- [Vite](https://vite.dev/): Fast build tool for the web components
-- [Hono](https://hono.dev/): Lightweight web framework for backend logic
-- [TypeScript](https://www.typescriptlang.org/): Type-safe development
+## Layout
 
-## Getting Started
-
-1. **Clone this template** or use it as a starting point for your mod tool
-2. **Install dependencies**:
-   ```bash
-   npm install
-   ```
-3. **Configure your app** in `devvit.json`:
-   - Update the app name
-   - Set your development subreddit
-4. **Start developing**:
-   ```bash
-   npm run dev
-   ```
-5. **Test your changes** in your development subreddit
-
-## Project Structure
-
-```
+```text
 src/
-├── index.ts          # Main server setup with Hono routes
+├── index.ts          # Hono server wiring
 ├── core/
-│   └── nuke.ts       # Core moderation logic for bulk operations
+│   └── crosspost.ts  # Fetching, filtering, Redis state, crossposting, flairs
 └── routes/
-    ├── api.ts        # Public API endpoints
-    ├── forms.ts      # Form submission handlers
-    ├── menu.ts       # Context menu item handlers
-    └── triggers.ts   # App lifecycle triggers
+    ├── api.ts        # API routes
+    ├── forms.ts      # Form submit & open-link handling
+    ├── menu.ts       # Mod menu entry & form builder
+    └── triggers.ts   # Install trigger
 ```
 
-## Customizing Your Mod Tool
+## Quirks & notes
 
-This template is designed to be easily customizable:
+Devvit forms can't render clickable links or force a new tab, so the form shows the permalink in a disabled field and uses an "Open original post" choice that navigates away while keeping the item pending. `sinceDate` filters fetched `getNewPosts` batches rather than querying Reddit by date, so bump `sourcePostLimit` if you need to look further back. Needs moderator menu access and `reddit` permission in `devvit.json`.
 
-1. **Modify existing actions**: Edit the nuke functionality in `src/core/nuke.ts`
-2. **Add new menu items**: Update `devvit.json` and add handlers in `src/routes/menu.ts`
-3. **Create new forms**: Add form definitions and handlers in `src/routes/forms.ts`
-4. **Add API endpoints**: Extend `src/routes/api.ts` for external integrations
-
-## Commands
-
-- `npm run dev`: Starts development mode with live reload on your test subreddit
-- `npm run build`: Builds your mod tool for production
-- `npm run deploy`: Uploads a new version of your app to Reddit
-- `npm run launch`: Publishes your app for review and public use
-- `npm run login`: Authenticates your CLI with Reddit
-- `npm run type-check`: Runs TypeScript type checking, linting, and formatting
-
-## How It Works
-
-The template demonstrates Reddit mod tool development through the "Mop" feature:
-
-1. **Context Menu Integration**: Click on the Mod Shield icon in a comment to see custom mod actions
-2. **Permission Validation**: Automatically checks if the user has moderation permissions
-3. **Interactive Forms**: Presents options through Reddit's native form system
-4. **Reddit API**: Processes multiple comments using Reddit's API
-
-## Development Notes
-
-- **Permissions**: The app requires `reddit: true` permission to access Reddit's API
-- **User Types**: Menu items are restricted to `moderator` user type
-
-## Deployment
-
-1. Test thoroughly in your development subreddit
-2. Run `npm run deploy` to upload your app
-3. Use `npm run launch` to submit for Reddit's app review process
-4. Once approved, users can install your mod tool from Reddit's app directory
-
-This template provides everything you need to build powerful, user-friendly moderation tools for Reddit communities.
+PS: The readme too was generated by Gemini; apparantly, telling LLMs to generate a README "as if by an amateur open source developer rather than as a corporate advertisement, avoiding excessive formatting and bulleting" makes the LLM-generated README a lot more tolerable.
