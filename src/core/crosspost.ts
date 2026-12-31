@@ -64,7 +64,10 @@ export async function getNextCandidate(): Promise<Candidate | null> {
   return null;
 }
 
-export async function applyDecision(decision: 'approve' | 'reject'): Promise<string> {
+export async function applyDecision(
+  decision: 'approve' | 'reject',
+  flairId?: string
+): Promise<string> {
   const raw = await redis.get(PENDING_KEY);
   if (!raw) return 'No pending candidate.';
 
@@ -79,12 +82,32 @@ export async function applyDecision(decision: 'approve' | 'reject'): Promise<str
   const targetSub = context.subredditName;
   if (!targetSub) return 'Missing target subreddit context.';
 
-  await reddit.submitCrosspost({
+  const submitted = await reddit.submitCrosspost({
     subredditName: targetSub,
     postId: candidate.fullname,
     title: candidate.title,
   });
 
+  if (flairId) {
+    const postId = submitted.id.startsWith('t3_') ? submitted.id : `t3_${submitted.id}`;
+    await reddit.setPostFlair({
+      subredditName: targetSub,
+      postId,
+      flairTemplateId: flairId,
+    });
+  }
+
   await redis.hSet(SEEN_KEY, { [candidate.id]: 'approve' });
   return `Crossposted ${candidate.id} to r/${targetSub}.`;
+}
+
+export async function listTargetFlairs(): Promise<{ label: string; value: string }[]> {
+  const targetSub = context.subredditName;
+  if (!targetSub) return [];
+
+  const templates = await reddit.getPostFlairTemplates(targetSub);
+  return templates.map((t) => ({
+    label: t.text,
+    value: t.id,
+  }));
 }

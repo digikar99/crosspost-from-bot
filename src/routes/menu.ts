@@ -1,11 +1,15 @@
 import { Hono } from 'hono';
 import type { UiResponse } from '@devvit/web/shared';
-import { getNextCandidate } from '../core/crosspost.js';
+import { getNextCandidate, listTargetFlairs } from '../core/crosspost.js';
 
 export const menu = new Hono();
 
 menu.post('/review-crossposts', async (c) => {
-  const candidate = await getNextCandidate();
+  const [candidate, flairs] = await Promise.all([
+    getNextCandidate(),
+    listTargetFlairs(),
+  ]);
+
   if (!candidate) {
     return c.json<UiResponse>({ showToast: 'No new crosspost candidates.' });
   }
@@ -34,6 +38,13 @@ menu.post('/review-crossposts', async (c) => {
             ],
             defaultValue: ['reject'],
             required: true,
+          },
+          {
+            type: 'select',
+            name: 'flairId',
+            label: 'Flair (optional)',
+            options: [{ label: 'No flair', value: '' }, ...flairs],
+            defaultValue: [''],
           },
         ],
       },
