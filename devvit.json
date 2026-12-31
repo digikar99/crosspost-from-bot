@@ -47,6 +47,11 @@
 		"type": "number",
 		"label": "Recent target posts to check for duplicates",
 		"defaultValue": 5
+	    },
+	    "sinceDate": {
+		"type": "string",
+		"label": "Only fetch posts since (YYYY-MM-DD, optional)",
+		"defaultValue": "2026-12-01"
 	    }
 	}
     }

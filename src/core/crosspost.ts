@@ -13,7 +13,11 @@ async function getConfig() {
   const sourcePostLimit = Number(await settings.get<number>('sourcePostLimit')) || 25;
   const targetCheckLimit = Number(await settings.get<number>('targetCheckLimit')) || 100;
 
-  return { sources, sourcePostLimit, targetCheckLimit };
+  const rawSince = (await settings.get<string>('sinceDate'))?.trim() ?? '';
+  const parsedSince = rawSince ? Date.parse(rawSince) : NaN;
+  const sinceTimestamp = Number.isNaN(parsedSince) ? 0 : parsedSince;
+
+  return { sources, sourcePostLimit, targetCheckLimit, sinceTimestamp };
 }
 
 export interface Candidate {
@@ -37,7 +41,7 @@ async function getAlreadyCrosspostedIds(targetSub: string, limit: number): Promi
 }
 
 export async function getNextCandidate(): Promise<Candidate | null> {
-  const { sources, sourcePostLimit, targetCheckLimit } = await getConfig();
+  const { sources, sourcePostLimit, targetCheckLimit, sinceTimestamp } = await getConfig();
   const targetSub = context.subredditName;
   const seen = new Set(await redis.hKeys(SEEN_KEY));
   const alreadyPosted = targetSub
@@ -46,7 +50,8 @@ export async function getNextCandidate(): Promise<Candidate | null> {
 
   for (const sub of sources) {
     const listing = await reddit.getNewPosts({ subredditName: sub, limit: sourcePostLimit }).all();
-    for (const post of listing) {
+    for (const post of [...listing].reverse()) {
+      if (sinceTimestamp && post.createdAt.getTime() < sinceTimestamp) continue;
       if (seen.has(post.id) || alreadyPosted.has(post.id)) continue;
       const candidate: Candidate = {
         id: post.id,
