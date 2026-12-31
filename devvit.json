@@ -8,24 +8,18 @@
     "menu": {
 	"items": [
 	    {
-		"label": "Mop comments",
-		"description": "Remove this comment and all child comments. This might take a few seconds to run.",
-		"location": "comment",
+		"label": "Review crossposts",
 		"forUserType": "moderator",
-		"endpoint": "/internal/menu/mop-comment"
-	    },
-	    {
-		"label": "Mop post comments",
-		"description": "Remove all comments of this post. This might take a few seconds to run.",
-		"location": "post",
-		"forUserType": "moderator",
-		"endpoint": "/internal/menu/mop-post"
+		"location": ["subreddit"],
+		"endpoint": "/internal/menu/review-crossposts"
 	    }
 	]
     },
     "forms": {
-	"mopComment": "/internal/form/mop-comment-submit",
-	"mopPost": "/internal/form/mop-post-submit"
+	"crosspostForm": "/internal/form/crosspost-submit"
+    },
+    "permissions": {
+	"reddit": { "enable": true, "scope": "moderator" }
     },
     "triggers": {
 	"onAppInstall": "/internal/triggers/on-app-install"
@@ -33,9 +27,6 @@
     "scripts": {
 	"build": "vite build",
 	"dev": "vite build --watch"
-    },
-    "permissions": {
-	"reddit": true
     },
     "dev": {
 	"subreddit": "crosspost_from_bo_dev"
