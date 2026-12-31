@@ -6,7 +6,7 @@ export const forms = new Hono();
 
 forms.post('/crosspost-submit', async (c) => {
   const body = await c.req.json<{ decision?: string[] }>();
-  const decision = (body.decision?.[0] ?? 'skip') as 'approve' | 'reject' | 'skip';
+  const decision = body.decision?.[0] === 'approve' ? 'approve' : 'reject';
   const message = await applyDecision(decision);
   return c.json<UiResponse>({ showToast: message });
 });

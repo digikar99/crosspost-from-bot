@@ -1,8 +1,20 @@
-import { context, reddit, redis } from '@devvit/web/server';
+import { context, reddit, redis, settings } from '@devvit/web/server';
 
-const SOURCES = ['source_one', 'source_two'];
-const SEEN_KEY = 'crosspost:seen';
 const PENDING_KEY = 'crosspost:pending';
+const SEEN_KEY = 'crosspost:seen';
+
+async function getConfig() {
+  const rawSources = (await settings.get<string>('sourceSubreddits')) ?? '';
+  const sources = rawSources
+    .split(',')
+    .map((s) => s.trim().replace(/^r\//, ''))
+    .filter(Boolean);
+
+  const sourcePostLimit = Number(await settings.get<number>('sourcePostLimit')) || 25;
+  const targetCheckLimit = Number(await settings.get<number>('targetCheckLimit')) || 100;
+
+  return { sources, sourcePostLimit, targetCheckLimit };
+}
 
 export interface Candidate {
   id: string;
@@ -14,13 +26,28 @@ export interface Candidate {
   permalink: string;
 }
 
-export async function getNextCandidate(): Promise<Candidate | null> {
-  const seen = new Set(await redis.hKeys(SEEN_KEY));
+async function getAlreadyCrosspostedIds(targetSub: string, limit: number): Promise<Set<string>> {
+  const seen = new Set<string>();
+  const targetPosts = await reddit.getNewPosts({ subredditName: targetSub, limit }).all();
+  for (const post of targetPosts) {
+    const parent = (post as { crosspostParentId?: string }).crosspostParentId;
+    if (parent) seen.add(parent.replace(/^t3_/, ''));
+  }
+  return seen;
+}
 
-  for (const sub of SOURCES) {
-    const listing = await reddit.getNewPosts({ subredditName: sub, limit: 25 }).all();
+export async function getNextCandidate(): Promise<Candidate | null> {
+  const { sources, sourcePostLimit, targetCheckLimit } = await getConfig();
+  const targetSub = context.subredditName;
+  const seen = new Set(await redis.hKeys(SEEN_KEY));
+  const alreadyPosted = targetSub
+    ? await getAlreadyCrosspostedIds(targetSub, targetCheckLimit)
+    : new Set<string>();
+
+  for (const sub of sources) {
+    const listing = await reddit.getNewPosts({ subredditName: sub, limit: sourcePostLimit }).all();
     for (const post of listing) {
-      if (seen.has(post.id)) continue;
+      if (seen.has(post.id) || alreadyPosted.has(post.id)) continue;
       const candidate: Candidate = {
         id: post.id,
         fullname: post.id.startsWith('t3_') ? post.id : `t3_${post.id}`,
@@ -37,27 +64,27 @@ export async function getNextCandidate(): Promise<Candidate | null> {
   return null;
 }
 
-export async function applyDecision(decision: 'approve' | 'reject' | 'skip'): Promise<string> {
+export async function applyDecision(decision: 'approve' | 'reject'): Promise<string> {
   const raw = await redis.get(PENDING_KEY);
   if (!raw) return 'No pending candidate.';
 
   const candidate = JSON.parse(raw) as Candidate;
   await redis.del(PENDING_KEY);
 
-  if (decision === 'skip') return `Skipped ${candidate.id}.`;
-
-  if (decision === 'approve') {
-    const targetSub = context.subredditName;
-    if (!targetSub) return 'Missing target subreddit context.';
-    await reddit.submitCrosspost({
-      subredditName: targetSub,
-      postId: candidate.fullname,
-      title: candidate.title,
-    });
+  if (decision === 'reject') {
+    await redis.hSet(SEEN_KEY, { [candidate.id]: 'reject' });
+    return `Rejected ${candidate.id}.`;
   }
 
-  await redis.hSet(SEEN_KEY, { [candidate.id]: decision });
-  return decision === 'approve'
-    ? `Crossposted ${candidate.id} to r/${context.subredditName}.`
-    : `Rejected ${candidate.id}.`;
+  const targetSub = context.subredditName;
+  if (!targetSub) return 'Missing target subreddit context.';
+
+  await reddit.submitCrosspost({
+    subredditName: targetSub,
+    postId: candidate.fullname,
+    title: candidate.title,
+  });
+
+  await redis.hSet(SEEN_KEY, { [candidate.id]: 'approve' });
+  return `Crossposted ${candidate.id} to r/${targetSub}.`;
 }

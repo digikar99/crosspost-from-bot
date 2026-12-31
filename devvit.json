@@ -30,5 +30,24 @@
     },
     "dev": {
 	"subreddit": "crosspost_from_bo_dev"
+    },
+    "settings": {
+	"subreddit": {
+	    "sourceSubreddits": {
+		"type": "string",
+		"label": "Source subreddits (comma-separated)",
+		"defaultValue": "lisp,common_lisp"
+	    },
+	    "sourcePostLimit": {
+		"type": "number",
+		"label": "Posts to fetch per source",
+		"defaultValue": 5
+	    },
+	    "targetCheckLimit": {
+		"type": "number",
+		"label": "Recent target posts to check for duplicates",
+		"defaultValue": 5
+	    }
+	}
     }
 }
